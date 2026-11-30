@@ -173,6 +173,17 @@ def test_cli_json_and_fail_on_exit_code(tmp_path: Path, capsys):
     assert output["findings"]
 
 
+@pytest.mark.parametrize(
+    ("workflow_content", "expected_exit"),
+    [(RISKY_WORKFLOW, 1), ("jobs: {}\n", 0)],
+)
+def test_cli_fail_on_none_fails_for_any_finding(tmp_path: Path, workflow_content: str, expected_exit: int):
+    workflow = tmp_path / "case.yml"
+    workflow.write_text(workflow_content, encoding="utf-8")
+
+    assert main([str(workflow), "--fail-on", "none"]) == expected_exit
+
+
 def test_cli_returns_two_for_invalid_path(tmp_path: Path, capsys):
     status = main([str(tmp_path / "missing.yml")])
     assert status == 2

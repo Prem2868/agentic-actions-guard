@@ -19,7 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("path", nargs="?", default=".", help="workflow file, .github/workflows directory, or repository root")
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     parser.add_argument("--fail-on", choices=("none", "medium", "high"), default="high",
-                        help="exit 1 when findings meet this severity (default: high)")
+                        help="exit 1 at this threshold; 'none' fails on any finding (default: high)")
     args = parser.parse_args(argv)
 
     try:
@@ -39,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print("No configured agent-workflow risk patterns found. This is not a safety guarantee.")
 
-    threshold = _SEVERITY[args.fail_on]
+    threshold = 0 if args.fail_on == "none" else _SEVERITY[args.fail_on]
     if threshold == 0:
         return 1 if findings else 0
     return 1 if any(_SEVERITY[item["severity"]] >= threshold for item in findings) else 0

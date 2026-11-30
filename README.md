@@ -17,6 +17,9 @@ Pass a repository root, the `.github/workflows` directory, or a single `.yml` / 
 # Machine-readable findings
 agentic-actions-guard . --json
 
+# Fail CI if any finding is present
+agentic-actions-guard . --fail-on none
+
 # Fail CI for medium or high findings (default is high)
 agentic-actions-guard . --fail-on medium
 ```
@@ -27,7 +30,7 @@ To try the intentionally risky example:
 agentic-actions-guard examples/.github/workflows/risky-agent-review.yml
 ```
 
-Exit codes are `0` when the selected failure threshold is not met, `1` when it is met, and `2` for an unreadable or invalid workflow input.
+Exit codes are `0` when the selected failure threshold is not met, `1` when it is met, and `2` for an unreadable or invalid workflow input. `--fail-on none` sets no severity floor, so any finding returns `1`; it does not disable failure.
 
 ## Current checks
 
