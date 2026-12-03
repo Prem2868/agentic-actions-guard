@@ -184,6 +184,26 @@ def test_cli_fail_on_none_fails_for_any_finding(tmp_path: Path, workflow_content
     assert main([str(workflow), "--fail-on", "none"]) == expected_exit
 
 
+@pytest.mark.parametrize(("threshold", "expected_exit"), [("medium", 1), ("high", 0)])
+def test_cli_threshold_handles_medium_only_findings(tmp_path: Path, threshold: str, expected_exit: int):
+    workflow = tmp_path / "medium-only.yml"
+    workflow.write_text(
+        """name: Medium-only agent review
+on: pull_request
+permissions:
+  contents: write
+jobs:
+  review:
+    steps:
+      - name: Run agent
+        run: echo review
+""",
+        encoding="utf-8",
+    )
+
+    assert main([str(workflow), "--fail-on", threshold]) == expected_exit
+
+
 def test_cli_returns_two_for_invalid_path(tmp_path: Path, capsys):
     status = main([str(tmp_path / "missing.yml")])
     assert status == 2
