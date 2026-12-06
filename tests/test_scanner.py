@@ -87,6 +87,31 @@ jobs:
     assert event_finding["evidence"] in expression
 
 
+def test_detects_push_commit_message_as_untrusted_input(tmp_path: Path):
+    workflow = tmp_path / "push-commit.yml"
+    expression = "${{ github.event.commits[0].message }}"
+    workflow.write_text(
+        f"""name: Summarize push
+on: push
+permissions:
+  contents: read
+jobs:
+  review:
+    steps:
+      - name: Run agent
+        uses: vendor/claude-agent-action@v1
+        with:
+          prompt: \"Summarize: {expression}\"
+""",
+        encoding="utf-8",
+    )
+
+    findings = scan(workflow)
+
+    event_finding = next(item for item in findings if item["rule_id"] == "AGENT_UNTRUSTED_EVENT_INPUT")
+    assert "github.event.commits" in event_finding["evidence"]
+
+
 @pytest.mark.parametrize("env_scope", ["workflow", "job"])
 def test_detects_untrusted_event_input_in_inherited_environment(tmp_path: Path, env_scope: str):
     workflow = tmp_path / f"{env_scope}-env.yml"

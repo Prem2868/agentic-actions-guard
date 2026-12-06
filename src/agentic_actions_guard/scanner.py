@@ -41,7 +41,7 @@ _AGENT_MARKER = re.compile(
     re.IGNORECASE,
 )
 _UNTRUSTED_EVENT = re.compile(
-    r"\$\{\{\s*github\.event\.(?:issue|pull_request|pullrequest|comment|discussion|review|review_comment|head_commit|workflow_run)(?:\.[\w.-]+)?",
+    r"\$\{\{\s*github\.event\.(?:issue|pull_request|pullrequest|comment|discussion|review|review_comment|head_commit|commits|workflow_run)(?:\.[\w.-]+)?",
     re.IGNORECASE,
 )
 _UNTRUSTED_EVENT_JSON = re.compile(r"toJSON\s*\(\s*github\.event\s*\)", re.IGNORECASE)
