@@ -40,11 +40,14 @@ _AGENT_MARKER = re.compile(
     r"\b(?:agent|llm|copilot|claude|gemini|codex|openai|anthropic|openrouter|ai[-_ ](?:review|agent|inference))\b",
     re.IGNORECASE,
 )
+_UNTRUSTED_EVENT_FIELDS = r"(?:issue|pull_request|pullrequest|comment|discussion|review|review_comment|head_commit|commits|workflow_run)"
+_GITHUB_EVENT_CONTEXT = r"github(?:\s*\.\s*event|\s*\[\s*['\"]event['\"]\s*\])"
 _UNTRUSTED_EVENT = re.compile(
-    r"\$\{\{\s*github\.event\.(?:issue|pull_request|pullrequest|comment|discussion|review|review_comment|head_commit|commits|workflow_run)(?:\.[\w.-]+)?",
+    rf"\$\{{\{{\s*{_GITHUB_EVENT_CONTEXT}"
+    rf"(?:\s*\.\s*{_UNTRUSTED_EVENT_FIELDS}|\s*\[\s*['\"]{_UNTRUSTED_EVENT_FIELDS}['\"]\s*\])",
     re.IGNORECASE,
 )
-_UNTRUSTED_EVENT_JSON = re.compile(r"toJSON\s*\(\s*github\.event\s*\)", re.IGNORECASE)
+_UNTRUSTED_EVENT_JSON = re.compile(rf"toJSON\s*\(\s*{_GITHUB_EVENT_CONTEXT}\s*\)", re.IGNORECASE)
 _SECRET_REF = re.compile(r"\$\{\{\s*secrets\.[^}]+\}\}", re.IGNORECASE)
 _WRITE_PERMISSION = re.compile(r"^write$", re.IGNORECASE)
 
