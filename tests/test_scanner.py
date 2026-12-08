@@ -62,6 +62,27 @@ jobs:
     assert scan(workflow) == []
 
 
+def test_detects_secret_reference_with_index_syntax_without_exposing_name(tmp_path: Path):
+    workflow = tmp_path / "indexed-secret.yml"
+    workflow.write_text("""name: Review
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  review:
+    steps:
+      - name: Run Claude agent
+        uses: vendor/claude-agent-action@v1
+        with:
+          token: "${{ secrets['REVIEW_KEY'] }}"
+""", encoding="utf-8")
+
+    findings = scan(workflow)
+
+    secret_finding = next(item for item in findings if item["rule_id"] == "AGENT_SECRET_REFERENCE")
+    assert "REVIEW_KEY" not in secret_finding["evidence"]
+
+
 def test_detects_workflow_run_payload_as_untrusted_input(tmp_path: Path):
     workflow = tmp_path / "workflow-run.yml"
     expression = "${{ github.event.workflow_run.head_branch }}"

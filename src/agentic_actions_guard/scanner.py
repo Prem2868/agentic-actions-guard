@@ -48,7 +48,10 @@ _UNTRUSTED_EVENT = re.compile(
     re.IGNORECASE,
 )
 _UNTRUSTED_EVENT_JSON = re.compile(rf"toJSON\s*\(\s*{_GITHUB_EVENT_CONTEXT}\s*\)", re.IGNORECASE)
-_SECRET_REF = re.compile(r"\$\{\{\s*secrets\.[^}]+\}\}", re.IGNORECASE)
+_SECRET_REF = re.compile(
+    r"\$\{\{\s*secrets\s*(?:\.\s*[^}]+|\s*\[[^\]]+\])\s*\}\}",
+    re.IGNORECASE,
+)
 _WRITE_PERMISSION = re.compile(r"^write$", re.IGNORECASE)
 
 
