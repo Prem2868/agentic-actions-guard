@@ -83,6 +83,31 @@ jobs:
     assert "REVIEW_KEY" not in secret_finding["evidence"]
 
 
+@pytest.mark.parametrize("expression", ["${{ github.token }}", "${{ github['token'] }}"])
+def test_detects_github_token_reference_without_echoing_expression(tmp_path: Path, expression: str):
+    workflow = tmp_path / "github-token.yml"
+    workflow.write_text(
+        f"""name: Review
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  review:
+    steps:
+      - name: Run Claude agent
+        uses: vendor/claude-agent-action@v1
+        with:
+          token: \"{expression}\"
+""",
+        encoding="utf-8",
+    )
+
+    findings = scan(workflow)
+
+    token_finding = next(item for item in findings if item["rule_id"] == "AGENT_SECRET_REFERENCE")
+    assert expression not in token_finding["evidence"]
+
+
 def test_detects_workflow_run_payload_as_untrusted_input(tmp_path: Path):
     workflow = tmp_path / "workflow-run.yml"
     expression = "${{ github.event.workflow_run.head_branch }}"

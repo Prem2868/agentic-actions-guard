@@ -52,6 +52,10 @@ _SECRET_REF = re.compile(
     r"\$\{\{\s*secrets\s*(?:\.\s*[^}]+|\s*\[[^\]]+\])\s*\}\}",
     re.IGNORECASE,
 )
+_GITHUB_TOKEN_REF = re.compile(
+    r"\$\{\{\s*github(?:\s*\.\s*token|\s*\[\s*['\"]token['\"]\s*\])\s*\}\}",
+    re.IGNORECASE,
+)
 _WRITE_PERMISSION = re.compile(r"^write$", re.IGNORECASE)
 
 
@@ -167,11 +171,18 @@ def _findings_for_workflow(path: Path, workflow: dict[str, Any]) -> list[dict[st
                     "An agent step directly references GitHub event payload fields; treat them as untrusted input and isolate them from instructions.",
                     evidence)
 
-            secret_match = _SECRET_REF.search("\n".join(_strings({"env": merged_env, "with": step.get("with", {}), "run": step.get("run", "")})))
-            if secret_match:
+            credential_text = "\n".join(
+                _strings({
+                    "env": merged_env,
+                    "with": step.get("with", {}),
+                    "run": step.get("run", ""),
+                })
+            )
+            credential_match = _SECRET_REF.search(credential_text) or _GITHUB_TOKEN_REF.search(credential_text)
+            if credential_match:
                 add("AGENT_SECRET_REFERENCE", "high",
-                    "A secret reference is available to or passed directly into an agent step; separate credentials from agent-controlled execution.",
-                    "a `${{ secrets.* }}` reference is present (value redacted)")
+                    "A secret or GitHub token reference is available to or passed directly into an agent step; separate credentials from agent-controlled execution.",
+                    "a secret or GitHub token reference is present (credential value redacted)")
 
             if has_pr_target:
                 add("AGENT_ON_PULL_REQUEST_TARGET", "high",
