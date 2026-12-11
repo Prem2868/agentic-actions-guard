@@ -108,6 +108,33 @@ jobs:
     assert expression not in token_finding["evidence"]
 
 
+@pytest.mark.parametrize("env_scope", ["workflow", "job", "step"])
+def test_detects_github_token_in_effective_environment(tmp_path: Path, env_scope: str):
+    workflow_env = "env:\n  GITHUB_TOKEN: ${{ github.token }}\n" if env_scope == "workflow" else ""
+    job_env = "    env:\n      GITHUB_TOKEN: ${{ github.token }}\n" if env_scope == "job" else ""
+    step_env = "        env:\n          GITHUB_TOKEN: ${{ github.token }}\n" if env_scope == "step" else ""
+    workflow = tmp_path / f"{env_scope}-github-token.yml"
+    workflow.write_text(
+        f"""name: Review
+on: pull_request
+permissions:
+  contents: read
+{workflow_env}jobs:
+  review:
+{job_env}    steps:
+      - name: Run Claude agent
+        uses: vendor/claude-agent-action@v1
+{step_env}        with:
+          prompt: Review the checked-out code.
+""",
+        encoding="utf-8",
+    )
+
+    findings = scan(workflow)
+
+    assert any(item["rule_id"] == "AGENT_SECRET_REFERENCE" for item in findings)
+
+
 def test_detects_workflow_run_payload_as_untrusted_input(tmp_path: Path):
     workflow = tmp_path / "workflow-run.yml"
     expression = "${{ github.event.workflow_run.head_branch }}"
