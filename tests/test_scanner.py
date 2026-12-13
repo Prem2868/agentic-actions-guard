@@ -340,6 +340,15 @@ def test_cli_returns_two_for_invalid_path(tmp_path: Path, capsys):
     assert "does not exist" in capsys.readouterr().err
 
 
+def test_cli_json_mode_keeps_invalid_path_diagnostics_off_stdout(tmp_path: Path, capsys):
+    status = main([str(tmp_path / "missing.yml"), "--json"])
+
+    captured = capsys.readouterr()
+    assert status == 2
+    assert captured.out == ""
+    assert "does not exist" in captured.err
+
+
 def test_empty_directory_is_not_reported_as_clean(tmp_path: Path):
     with pytest.raises(ScanError, match="no workflow YAML files found"):
         scan(tmp_path)
