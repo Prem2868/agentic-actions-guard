@@ -42,12 +42,20 @@ _AGENT_MARKER = re.compile(
 )
 _UNTRUSTED_EVENT_FIELDS = r"(?:issue|pull_request|pullrequest|comment|discussion|review|review_comment|head_commit|commits|workflow_run)"
 _GITHUB_EVENT_CONTEXT = r"github(?:\s*\.\s*event|\s*\[\s*['\"]event['\"]\s*\])"
+_UNTRUSTED_EVENT_FIELD_PATH = (
+    rf"(?:\s*\.\s*{_UNTRUSTED_EVENT_FIELDS}"
+    rf"|\s*\[\s*['\"]{_UNTRUSTED_EVENT_FIELDS}['\"]\s*\])"
+)
+_UNTRUSTED_EVENT_ACCESS = r"(?:\s*(?:\.\s*[A-Za-z_][A-Za-z0-9_-]*|\s*\[\s*(?:\d+|['\"][^'\"]+['\"])\s*\]))*"
 _UNTRUSTED_EVENT = re.compile(
-    rf"\$\{{\{{\s*{_GITHUB_EVENT_CONTEXT}"
-    rf"(?:\s*\.\s*{_UNTRUSTED_EVENT_FIELDS}|\s*\[\s*['\"]{_UNTRUSTED_EVENT_FIELDS}['\"]\s*\])",
+    rf"\$\{{\{{\s*{_GITHUB_EVENT_CONTEXT}{_UNTRUSTED_EVENT_FIELD_PATH}",
     re.IGNORECASE,
 )
-_UNTRUSTED_EVENT_JSON = re.compile(rf"toJSON\s*\(\s*{_GITHUB_EVENT_CONTEXT}\s*\)", re.IGNORECASE)
+_UNTRUSTED_EVENT_JSON = re.compile(
+    rf"toJSON\s*\(\s*{_GITHUB_EVENT_CONTEXT}"
+    rf"(?:{_UNTRUSTED_EVENT_FIELD_PATH}{_UNTRUSTED_EVENT_ACCESS})?\s*\)",
+    re.IGNORECASE,
+)
 _SECRET_REF = re.compile(
     r"\$\{\{\s*secrets\s*(?:\.\s*[^}]+|\s*\[[^\]]+\])\s*\}\}",
     re.IGNORECASE,
