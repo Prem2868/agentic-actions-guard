@@ -46,14 +46,14 @@ _UNTRUSTED_EVENT_FIELD_PATH = (
     rf"(?:\s*\.\s*{_UNTRUSTED_EVENT_FIELDS}"
     rf"|\s*\[\s*['\"]{_UNTRUSTED_EVENT_FIELDS}['\"]\s*\])"
 )
-_UNTRUSTED_EVENT_ACCESS = r"(?:\s*(?:\.\s*[A-Za-z_][A-Za-z0-9_-]*|\s*\[\s*(?:\d+|['\"][^'\"]+['\"])\s*\]))*"
 _UNTRUSTED_EVENT = re.compile(
-    rf"\$\{{\{{\s*{_GITHUB_EVENT_CONTEXT}{_UNTRUSTED_EVENT_FIELD_PATH}",
+    r"\$\{\{"
+    r"(?:(?!\}\})[\s\S])*?"
+    rf"{_GITHUB_EVENT_CONTEXT}{_UNTRUSTED_EVENT_FIELD_PATH}",
     re.IGNORECASE,
 )
 _UNTRUSTED_EVENT_JSON = re.compile(
-    rf"toJSON\s*\(\s*{_GITHUB_EVENT_CONTEXT}"
-    rf"(?:{_UNTRUSTED_EVENT_FIELD_PATH}{_UNTRUSTED_EVENT_ACCESS})?\s*\)",
+    rf"toJSON\s*\(\s*{_GITHUB_EVENT_CONTEXT}\s*\)",
     re.IGNORECASE,
 )
 _SECRET_REF = re.compile(

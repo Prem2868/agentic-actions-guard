@@ -194,6 +194,8 @@ jobs:
         "${{ toJSON(github['event']) }}",
         "${{ toJSON(github.event.issue.body) }}",
         "${{ toJSON(github['event']['pull_request']['body']) }}",
+        "${{ toJSON(github.event.issue.body || 'N/A') }}",
+        "${{ format('Review: {0}', github.event.pull_request.body) }}",
     ],
 )
 def test_detects_untrusted_event_references_with_index_syntax(tmp_path: Path, expression: str):
