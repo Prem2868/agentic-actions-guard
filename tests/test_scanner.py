@@ -196,9 +196,14 @@ jobs:
         "${{ toJSON(github['event']['pull_request']['body']) }}",
         "${{ toJSON(github.event.issue.body || 'N/A') }}",
         "${{ format('Review: {0}', github.event.pull_request.body) }}",
+        "${{ github.event.inputs.task }}",
+        "${{ github.event.client_payload.message }}",
+        "${{ inputs.task }}",
+        "${{ inputs['task'] }}",
+        "${{ toJSON(inputs) }}",
     ],
 )
-def test_detects_untrusted_event_references_with_index_syntax(tmp_path: Path, expression: str):
+def test_detects_untrusted_event_and_workflow_input_references(tmp_path: Path, expression: str):
     workflow = tmp_path / "indexed-event.yml"
     workflow.write_text(
         f"""name: Review

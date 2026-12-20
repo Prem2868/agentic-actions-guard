@@ -40,7 +40,7 @@ _AGENT_MARKER = re.compile(
     r"\b(?:agent|llm|copilot|claude|gemini|codex|openai|anthropic|openrouter|ai[-_ ](?:review|agent|inference))\b",
     re.IGNORECASE,
 )
-_UNTRUSTED_EVENT_FIELDS = r"(?:issue|pull_request|pullrequest|comment|discussion|review|review_comment|head_commit|commits|workflow_run)"
+_UNTRUSTED_EVENT_FIELDS = r"(?:issue|pull_request|pullrequest|comment|discussion|review|review_comment|head_commit|commits|workflow_run|inputs|client_payload)"
 _GITHUB_EVENT_CONTEXT = r"github(?:\s*\.\s*event|\s*\[\s*['\"]event['\"]\s*\])"
 _UNTRUSTED_EVENT_FIELD_PATH = (
     rf"(?:\s*\.\s*{_UNTRUSTED_EVENT_FIELDS}"
@@ -54,6 +54,12 @@ _UNTRUSTED_EVENT = re.compile(
 )
 _UNTRUSTED_EVENT_JSON = re.compile(
     rf"toJSON\s*\(\s*{_GITHUB_EVENT_CONTEXT}\s*\)",
+    re.IGNORECASE,
+)
+_UNTRUSTED_WORKFLOW_INPUT = re.compile(
+    r"\$\{\{"
+    r"(?:(?!\}\})[\s\S])*?"
+    r"\binputs\b(?:\s*\.\s*[A-Za-z_][A-Za-z0-9_-]*|\s*\[\s*['\"][^'\"]+['\"]\s*\])?",
     re.IGNORECASE,
 )
 _SECRET_REF = re.compile(
@@ -173,10 +179,11 @@ def _findings_for_workflow(path: Path, workflow: dict[str, Any]) -> list[dict[st
             agent_text = "\n".join(_strings({"step": step, "effective_env": merged_env}))
             event_match = _UNTRUSTED_EVENT.search(agent_text)
             event_json_match = _UNTRUSTED_EVENT_JSON.search(agent_text)
-            if event_match or event_json_match:
-                evidence = event_match.group(0) if event_match else event_json_match.group(0)
+            workflow_input_match = _UNTRUSTED_WORKFLOW_INPUT.search(agent_text)
+            if event_match or event_json_match or workflow_input_match:
+                evidence = (event_match or event_json_match or workflow_input_match).group(0)
                 add("AGENT_UNTRUSTED_EVENT_INPUT", "high",
-                    "An agent step directly references GitHub event payload fields; treat them as untrusted input and isolate them from instructions.",
+                    "An agent step references event payload or workflow input values; treat them as untrusted input and isolate them from instructions.",
                     evidence)
 
             credential_text = "\n".join(

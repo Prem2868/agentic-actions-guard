@@ -36,7 +36,7 @@ Exit codes are `0` when the selected failure threshold is not met, `1` when it i
 
 The scanner heuristically identifies AI-agent steps from their names, action references, commands, and inputs. For those steps it reports:
 
-- **High — `AGENT_UNTRUSTED_EVENT_INPUT`:** expressions that reference issue, pull-request, comment, discussion, review, push-commit (`head_commit` or `commits`), and `workflow_run` fields are flagged, including paths inside functions such as `toJSON(...)` or `format(...)`. The whole GitHub event is also flagged when serialized. Dot and quoted-index access are recognized.
+- **High — `AGENT_UNTRUSTED_EVENT_INPUT`:** expressions that reference issue, pull-request, comment, discussion, review, push-commit (`head_commit` or `commits`), `workflow_run`, repository-dispatch `github.event.client_payload.*`, and workflow inputs (`inputs.*` or `github.event.inputs.*`) are flagged, including paths inside functions such as `toJSON(...)` or `format(...)`. The whole GitHub event or `inputs` context is also flagged when serialized. Dot and quoted-index access are recognized.
 - **High — `AGENT_SECRET_REFERENCE`:** a direct or indexed `${{ secrets.* }}` reference, or `${{ github.token }}` / `${{ github['token'] }}`, is present in the agent step or its effective workflow/job/step environment. Secret names and credential values are not included in the finding.
 - **High — `AGENT_ON_PULL_REQUEST_TARGET`:** an agent step runs in a workflow triggered by `pull_request_target`.
 - **Medium — `AGENT_WITH_WRITE_PERMISSION`:** the effective workflow/job permissions grant at least one explicit `write` scope to the agent job.
