@@ -59,9 +59,11 @@ _UNTRUSTED_EVENT_JSON = re.compile(
 _UNTRUSTED_WORKFLOW_INPUT = re.compile(
     r"\$\{\{"
     r"(?:(?!\}\})[\s\S])*?"
-    r"\binputs\b(?:\s*\.\s*[A-Za-z_][A-Za-z0-9_-]*|\s*\[\s*['\"][^'\"]+['\"]\s*\])?",
+    r"(?<![\w.])inputs\b(?:\s*\.\s*[A-Za-z_][A-Za-z0-9_-]*|\s*\[\s*['\"][^'\"]+['\"]\s*\])?",
     re.IGNORECASE,
 )
+_EXPRESSION = re.compile(r"\$\{\{[\s\S]*?\}\}")
+_EXPRESSION_STRING = re.compile(r"'(?:''|[^'])*'|\"(?:\\.|[^\"\\])*\"")
 _SECRET_REF = re.compile(
     r"\$\{\{\s*secrets\s*(?:\.\s*[^}]+|\s*\[[^\]]+\])\s*\}\}",
     re.IGNORECASE,
@@ -89,6 +91,26 @@ def _strings(value: Any) -> list[str]:
             values.extend(_strings(item))
         return values
     return []
+
+
+def _expression_code(text: str) -> str:
+    """Mask quoted literals inside expressions so their text is not mistaken for a context path."""
+    def mask(match: re.Match[str]) -> str:
+        expression = match.group(0)
+        start = expression.find("{{") + 2
+        end = expression.rfind("}}")
+        body = expression[start:end]
+
+        def mask_literal(literal: re.Match[str]) -> str:
+            before = body[:literal.start()].rstrip()
+            after = body[literal.end():].lstrip()
+            if before.endswith("[") and after.startswith("]"):
+                return literal.group(0)
+            return " " * len(literal.group(0))
+
+        return expression[:start] + _EXPRESSION_STRING.sub(mask_literal, body) + expression[end:]
+
+    return _EXPRESSION.sub(mask, text)
 
 
 def _is_agent_step(step: dict[str, Any]) -> bool:
@@ -177,11 +199,13 @@ def _findings_for_workflow(path: Path, workflow: dict[str, Any]) -> list[dict[st
             merged_env.update(job_env)
             merged_env.update(step_env)
             agent_text = "\n".join(_strings({"step": step, "effective_env": merged_env}))
-            event_match = _UNTRUSTED_EVENT.search(agent_text)
-            event_json_match = _UNTRUSTED_EVENT_JSON.search(agent_text)
-            workflow_input_match = _UNTRUSTED_WORKFLOW_INPUT.search(agent_text)
+            expression_code = _expression_code(agent_text)
+            event_match = _UNTRUSTED_EVENT.search(expression_code)
+            event_json_match = _UNTRUSTED_EVENT_JSON.search(expression_code)
+            workflow_input_match = _UNTRUSTED_WORKFLOW_INPUT.search(expression_code)
             if event_match or event_json_match or workflow_input_match:
-                evidence = (event_match or event_json_match or workflow_input_match).group(0)
+                matched = event_match or event_json_match or workflow_input_match
+                evidence = agent_text[matched.start():matched.end()]
                 add("AGENT_UNTRUSTED_EVENT_INPUT", "high",
                     "An agent step references event payload or workflow input values; treat them as untrusted input and isolate them from instructions.",
                     evidence)

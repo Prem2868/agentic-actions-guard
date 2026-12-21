@@ -62,6 +62,37 @@ jobs:
     assert scan(workflow) == []
 
 
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "${{ format('inputs.task') }}",
+        "${{ format('github.event.issue.body') }}",
+        "${{ steps.inputs.outputs.value }}",
+    ],
+)
+def test_ignores_context_like_text_in_expression_strings_and_other_namespaces(
+    tmp_path: Path, expression: str
+):
+    workflow = tmp_path / "literal-context.yml"
+    workflow.write_text(
+        f"""name: Review
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  review:
+    steps:
+      - name: Run agent
+        uses: vendor/claude-agent-action@v1
+        with:
+          prompt: \"{expression}\"
+""",
+        encoding="utf-8",
+    )
+
+    assert not any(item["rule_id"] == "AGENT_UNTRUSTED_EVENT_INPUT" for item in scan(workflow))
+
+
 def test_detects_secret_reference_with_index_syntax_without_exposing_name(tmp_path: Path):
     workflow = tmp_path / "indexed-secret.yml"
     workflow.write_text("""name: Review
