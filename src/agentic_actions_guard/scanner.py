@@ -62,7 +62,9 @@ _UNTRUSTED_WORKFLOW_INPUT = re.compile(
     r"(?<![\w.])inputs\b(?:\s*\.\s*[A-Za-z_][A-Za-z0-9_-]*|\s*\[\s*['\"][^'\"]+['\"]\s*\])?",
     re.IGNORECASE,
 )
-_EXPRESSION = re.compile(r"\$\{\{[\s\S]*?\}\}")
+_EXPRESSION = re.compile(
+    r"\$\{\{(?:(?:'(?:''|[^'])*'|\"(?:\\.|[^\"\\])*\")|[\s\S])*?\}\}"
+)
 _EXPRESSION_STRING = re.compile(r"'(?:''|[^'])*'|\"(?:\\.|[^\"\\])*\"")
 _SECRET_REF = re.compile(
     r"\$\{\{\s*secrets\s*(?:\.\s*[^}]+|\s*\[[^\]]+\])\s*\}\}",

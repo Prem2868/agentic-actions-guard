@@ -67,6 +67,7 @@ jobs:
     [
         "${{ format('inputs.task') }}",
         "${{ format('github.event.issue.body') }}",
+        "${{ format('}} inputs.task') }}",
         "${{ steps.inputs.outputs.value }}",
     ],
 )
@@ -232,6 +233,7 @@ jobs:
         "${{ inputs.task }}",
         "${{ inputs['task'] }}",
         "${{ toJSON(inputs) }}",
+        "${{ format('}} prompt: {0}', inputs.task) }}",
     ],
 )
 def test_detects_untrusted_event_and_workflow_input_references(tmp_path: Path, expression: str):
