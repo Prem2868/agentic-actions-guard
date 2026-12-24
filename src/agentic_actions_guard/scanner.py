@@ -41,7 +41,7 @@ _AGENT_MARKER = re.compile(
     re.IGNORECASE,
 )
 _UNTRUSTED_EVENT_FIELDS = r"(?:issue|pull_request|pullrequest|comment|discussion|review|review_comment|head_commit|commits|workflow_run|inputs|client_payload)"
-_GITHUB_EVENT_CONTEXT = r"github(?:\s*\.\s*event|\s*\[\s*['\"]event['\"]\s*\])"
+_GITHUB_EVENT_CONTEXT = r"(?P<event_context>github(?:\s*\.\s*event|\s*\[\s*['\"]event['\"]\s*\]))"
 _UNTRUSTED_EVENT_FIELD_PATH = (
     rf"(?:\s*\.\s*{_UNTRUSTED_EVENT_FIELDS}"
     rf"|\s*\[\s*['\"]{_UNTRUSTED_EVENT_FIELDS}['\"]\s*\])"
@@ -59,7 +59,7 @@ _UNTRUSTED_EVENT_JSON = re.compile(
 _UNTRUSTED_WORKFLOW_INPUT = re.compile(
     r"\$\{\{"
     r"(?:(?!\}\})[\s\S])*?"
-    r"(?<![\w.])inputs\b(?:\s*\.\s*[A-Za-z_][A-Za-z0-9_-]*|\s*\[\s*['\"][^'\"]+['\"]\s*\])?",
+    r"(?<![\w.])(?P<input_context>inputs)\b(?:\s*\.\s*[A-Za-z_][A-Za-z0-9_-]*|\s*\[\s*['\"][^'\"]+['\"]\s*\])?",
     re.IGNORECASE,
 )
 _EXPRESSION = re.compile(
@@ -113,6 +113,19 @@ def _expression_code(text: str) -> str:
         return expression[:start] + _EXPRESSION_STRING.sub(mask_literal, body) + expression[end:]
 
     return _EXPRESSION.sub(mask, text)
+
+
+def _find_root_context(text: str, pattern: re.Pattern[str], group: str) -> re.Match[str] | None:
+    for match in pattern.finditer(text):
+        expression_start = text.rfind("${{", 0, match.start(group))
+        if expression_start < 0:
+            continue
+        prefix = text[expression_start + 3:match.start(group)].rstrip()
+        prefix = prefix.rstrip("'\"").rstrip()
+        if prefix and (prefix[-1].isalnum() or prefix[-1] in "_.-["):
+            continue
+        return match
+    return None
 
 
 def _is_agent_step(step: dict[str, Any]) -> bool:
@@ -202,9 +215,11 @@ def _findings_for_workflow(path: Path, workflow: dict[str, Any]) -> list[dict[st
             merged_env.update(step_env)
             agent_text = "\n".join(_strings({"step": step, "effective_env": merged_env}))
             expression_code = _expression_code(agent_text)
-            event_match = _UNTRUSTED_EVENT.search(expression_code)
-            event_json_match = _UNTRUSTED_EVENT_JSON.search(expression_code)
-            workflow_input_match = _UNTRUSTED_WORKFLOW_INPUT.search(expression_code)
+            event_match = _find_root_context(expression_code, _UNTRUSTED_EVENT, "event_context")
+            event_json_match = _find_root_context(expression_code, _UNTRUSTED_EVENT_JSON, "event_context")
+            workflow_input_match = _find_root_context(
+                expression_code, _UNTRUSTED_WORKFLOW_INPUT, "input_context"
+            )
             if event_match or event_json_match or workflow_input_match:
                 matched = event_match or event_json_match or workflow_input_match
                 evidence = agent_text[matched.start():matched.end()]

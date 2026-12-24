@@ -70,6 +70,12 @@ jobs:
         "${{ format('}} inputs.task') }}",
         "${{ format('it''s }} inputs.task') }}",
         "${{ steps.inputs.outputs.value }}",
+        "${{ steps . inputs.outputs.value }}",
+        "${{ steps['inputs'].outputs.value }}",
+        "${{ needs['inputs'].outputs.result }}",
+        "${{ steps.outputs.github.event.issue.title }}",
+        "${{ steps.outputs . github . event . issue . title }}",
+        "${{ toJSON(steps.outputs.github.event) }}",
     ],
 )
 def test_ignores_context_like_text_in_expression_strings_and_other_namespaces(
